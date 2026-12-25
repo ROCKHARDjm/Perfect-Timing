@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0C10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Perfect Timing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            bg: '#0A0C10',
+            card: '#13171F',
+            line: 'rgba(255,255,255,0.07)',
+            accent: '#1DB954'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #0A0C10;
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+    button, input, select {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #222936;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #1DB954;
+      cursor: pointer;
+      border: 3px solid #0A0C10;
+      box-shadow: 0 2px 10px rgba(29,185,84,0.35);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #1DB954;
+      cursor: pointer;
+      border: 3px solid #0A0C10;
+    }
+    .safe-bottom { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+    .tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+      letter-spacing: -0.03em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Minimal Header -->
+  <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur-lg border-b border-line">
+    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center shrink-0">
+          <i data-lucide="clock-3" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight text-white leading-tight">Perfect Timing</h1>
+          <p id="sourceSubtitle" class="text-[11px] text-gray-400 truncate">Sample data · tap Settings to import</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="shareBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-card hover:bg-white/10 text-gray-200 border border-line transition cursor-pointer">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Share</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Column (Calm, Mobile-First) -->
+  <main class="max-w-2xl w-full mx-auto px-4 pt-5 pb-28 flex-1 space-y-5">
+
+    <!-- VIEW 1: PLAYLIST -->
+    <section id="view-playlist" class="space-y-4">
+      <!-- Segmented Switch: Ready vs Resting -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="inline-flex p-1 bg-card rounded-full border border-line">
+          <button id="pillReady" data-list="ready" class="list-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-accent text-bg transition cursor-pointer">
+            Ready Now <span id="readyCount" class="ml-1 opacity-80">0</span>
+          </button>
+          <button id="pillResting" data-list="resting" class="list-pill px-4 py-1.5 rounded-full text-xs font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+            Resting <span id="restingCount" class="ml-1 opacity-70">0</span>
+          </button>
+        </div>
+
+        <button id="shuffleBtn" title="Play a random song from Ready Now" class="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:text-emerald-300 px-2.5 py-1.5 rounded-full transition cursor-pointer">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+          <span>Shuffle</span>
+        </button>
+      </div>
+
+      <!-- Track List -->
+      <div id="trackList" class="bg-card rounded-2xl border border-line divide-y divide-white/5 overflow-hidden"></div>
+
+      <!-- Simple Skip-Ahead Preview -->
+      <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-gray-400">
+        <span id="simLabel">Today</span>
+        <div class="flex items-center gap-1.5">
+          <button data-skip="0" class="skip-btn px-2.5 py-1 rounded-full bg-white/10 text-white font-medium cursor-pointer">Now</button>
+          <button data-skip="30" class="skip-btn px-2.5 py-1 rounded-full hover:bg-white/10 text-gray-400 font-medium cursor-pointer">+1 mo</button>
+          <button data-skip="90" class="skip-btn px-2.5 py-1 rounded-full hover:bg-white/10 text-gray-400 font-medium cursor-pointer">+3 mo</button>
+          <button data-skip="180" class="skip-btn px-2.5 py-1 rounded-full hover:bg-white/10 text-gray-400 font-medium cursor-pointer">+6 mo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SETTINGS & IMPORT -->
+    <section id="view-settings" class="hidden space-y-5">
+      <!-- Wait Time Control -->
+      <div class="bg-card rounded-2xl border border-line p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Ideal Rest Time</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Base wait before a binged song feels fresh again.</p>
+          </div>
+          <span id="restValueLabel" class="text-sm font-bold text-accent whitespace-nowrap">3 months</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button data-preset="60" class="preset-btn py-2 rounded-xl text-xs font-semibold border border-line bg-bg text-gray-300 hover:border-accent/50 transition cursor-pointer">Quick · 2 mo</button>
+          <button data-preset="90" class="preset-btn py-2 rounded-xl text-xs font-semibold border border-accent/40 bg-accent/15 text-accent transition cursor-pointer">Balanced · 3 mo</button>
+          <button data-preset="180" class="preset-btn py-2 rounded-xl text-xs font-semibold border border-line bg-bg text-gray-300 hover:border-accent/50 transition cursor-pointer">Deep · 6 mo</button>
+        </div>
+
+        <input id="baseWaitSlider" type="range" min="30" max="270" step="15" value="90" class="w-full" aria-label="Base rest time in days" />
+
+        <div class="pt-3 border-t border-line flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold text-white">Plays before resting again</p>
+            <p class="text-[11px] text-gray-400">How many times before it rotates out.</p>
+          </div>
+          <div class="inline-flex p-1 bg-bg rounded-lg border border-line" id="cycleGroup">
+            <button data-cycle="1" class="cycle-btn w-8 h-7 rounded text-xs font-bold text-gray-400 cursor-pointer">1</button>
+            <button data-cycle="2" class="cycle-btn w-8 h-7 rounded text-xs font-bold bg-accent text-bg cursor-pointer">2</button>
+            <button data-cycle="3" class="cycle-btn w-8 h-7 rounded text-xs font-bold text-gray-400 cursor-pointer">3</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Satisfaction Curve -->
+      <div class="bg-card rounded-2xl border border-line p-5 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">Your Re-Listen Curve</h2>
+          <p class="text-xs text-gray-400">Songs peak around their personal wait window, scaled up gently for heavier binges.</p>
+        </div>
+        <div class="relative h-52 w-full">
+          <canvas id="curveChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Import Data -->
+      <div class="bg-card rounded-2xl border border-line p-5 space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-white">Your Music History</h2>
+          <p class="text-xs text-gray-400 mt-0.5">Everything runs locally in your browser — nothing is uploaded.</p>
+        </div>
+
+        <label class="block rounded-xl border border-dashed border-accent/40 bg-accent/5 p-4 text-center cursor-pointer hover:bg-accent/10 transition">
+          <i data-lucide="upload" class="w-5 h-5 text-accent mx-auto mb-1.5"></i>
+          <span class="text-xs font-semibold text-white block">Import Spotify History (.json)</span>
+          <span class="text-[11px] text-gray-400 block mt-0.5">Streaming_History_Audio or StreamingHistory_music files</span>
+          <input id="spotifyFileInput" type="file" accept=".json,application/json,text/plain,*/*" multiple class="hidden" />
+        </label>
+
+        <div class="space-y-2">
+          <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Or pull recent Last.fm scrobbles</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="lastfmUser" type="text" placeholder="Last.fm username" class="bg-bg border border-line rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-accent" />
+            <input id="lastfmKey" type="text" placeholder="API key" class="bg-bg border border-line rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-accent" />
+          </div>
+          <button id="fetchLastfmBtn" class="w-full py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white transition cursor-pointer">Load from Last.fm</button>
+        </div>
+
+        <div id="importMsg" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-line text-xs">
+          <button id="copyAllBtn" class="text-accent hover:text-emerald-300 font-semibold cursor-pointer">Copy tracklist</button>
+          <button id="resetDemoBtn" class="text-gray-400 hover:text-white font-medium cursor-pointer">Reset sample data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Nav (2 clean tabs) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-bg/95 backdrop-blur-lg border-t border-line safe-bottom" aria-label="Main navigation">
+    <div class="max-w-2xl mx-auto grid grid-cols-2 gap-2 px-6 pt-2">
+      <button data-view="playlist" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold text-accent cursor-pointer">
+        <i data-lucide="list-music" class="w-5 h-5"></i>
+        <span>Playlist</span>
+      </button>
+      <button data-view="settings" class="nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold text-gray-400 cursor-pointer">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast with Undo -->
+  <div id="toastWrap" class="fixed bottom-20 left-4 right-4 z-50 flex justify-center pointer-events-none"></div>
+
+  <script>
+    const DEMO_NOW = new Date('2026-12-25T12:00:00Z').getTime();
+    const DAY_MS = 86400000;
+    const COLORS = [
+      ['#1DB954', '#064E3B'], ['#F59E0B', '#78350F'], ['#EC4899', '#831843'],
+      ['#38BDF8', '#0C4A6E'], ['#A855F7', '#4C1D95'], ['#EF4444', '#7F1D1D'],
+      ['#14B8A6', '#134E4A'], ['#F97316', '#7C2D12']
+    ];
+
+    function sampleTracks() {
+      const items = [
+        { id: 't1',  title: 'My Friends Over You', artist: 'New Found Glory', burst: 22, total: 68, quietDays: 245 },
+        { id: 't2',  title: 'The Middle', artist: 'Jimmy Eat World', burst: 18, total: 59, quietDays: 195 },
+        { id: 't3',  title: 'Change (In the House of Flies)', artist: 'Deftones', burst: 25, total: 74, quietDays: 250 },
+        { id: 't4',  title: 'Everything Is Alright', artist: 'Motion City Soundtrack', burst: 14, total: 38, quietDays: 185 },
+        { id: 't5',  title: 'Radio', artist: 'Alkaline Trio', burst: 15, total: 43, quietDays: 495 },
+        { id: 't6',  title: 'Cute Without the "E"', artist: 'Taking Back Sunday', burst: 17, total: 49, quietDays: 215 },
+        { id: 't7',  title: 'The Dark Blue', artist: "Jack's Mannequin", burst: 16, total: 41, quietDays: 610 },
+        { id: 't8',  title: 'Awake', artist: 'Tycho', burst: 24, total: 95, quietDays: 205 },
+        { id: 't9',  title: 'Misery Business', artist: 'Paramore', burst: 20, total: 61, quietDays: 268 },
+        { id: 't10', title: 'C.R.E.A.M.', artist: 'Wu-Tang Clan', burst: 14, total: 48, quietDays: 260 },
+        { id: 't11', title: 'Jesus Christ', artist: 'Brand New', burst: 23, total: 51, quietDays: 685 },
+        { id: 't12', title: 'Helena', artist: 'My Chemical Romance', burst: 19, total: 57, quietDays: 140 },
+        { id: 't13', title: 'Welcome Home', artist: 'Coheed and Cambria', burst: 19, total: 52, quietDays: 4 },
+        { id: 't14', title: 'Closer', artist: 'Nine Inch Nails', burst: 21, total: 63, quietDays: 14 },
+        { id: 't15', title: 'Dammit', artist: 'blink-182', burst: 16, total: 72, quietDays: 26 },
+        { id: 't16', title: 'Still D.R.E.', artist: 'Dr. Dre', burst: 15, total: 47, quietDays: 2 },
+        { id: 't17', title: 'Master of Puppets', artist: 'Metallica', burst: 11, total: 66, quietDays: 42 },
+        { id: 't18', title: 'Rosa Parks', artist: 'OutKast', burst: 13, total: 35, quietDays: 232 }
+      ];
+      return items.map((x, i) => ({
+        id: x.id,
+        title: x.title,
+        artist: x.artist,
+        burst: x.burst,
+        total: x.total,
+        lastPlayedMs: DEMO_NOW - x.quietDays * DAY_MS,
+        sessionPlays: 0,
+        palette: COLORS[i % COLORS.length]
+      }));
+    }
+
+    const state = {
+      tracks: sampleTracks(),
+      sourceName: 'Sample data',
+      refNowMs: DEMO_NOW,
+      skipDays: 0,
+      baseWaitDays: 90,
+      playsToCycle: 2,
+      activeView: 'playlist',
+      activeList: 'ready',
+      undo: null,
+      chart: null
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('perfect_timing_simple_v1') || '{}');
+      if (Number.isFinite(saved.baseWaitDays)) state.baseWaitDays = saved.baseWaitDays;
+      if (Number.isFinite(saved.playsToCycle)) state.playsToCycle = saved.playsToCycle;
+    } catch (_) {}
+
+    function savePrefs() {
+      try {
+        localStorage.setItem('perfect_timing_simple_v1', JSON.stringify({
+          baseWaitDays: state.baseWaitDays,
+          playsToCycle: state.playsToCycle
+        }));
+      } catch (_) {}
+    }
+
+    // Core algorithm: optimal wait scales gently with binge intensity
+    function optWaitDays(burst) {
+      return Math.max(21, Math.round(state.baseWaitDays * (1 + 0.55 * Math.log(1 + Math.max(1, burst)))));
+    }
+
+    function satisfaction(ratio) {
+      if (ratio <= 0.01) return 4;
+      const z = Math.log(ratio) / 0.65;
+      const bell = 100 * Math.exp(-0.5 * z * z);
+      if (ratio > 1.35) {
+        return Math.round(Math.max(bell, Math.min(82, 68 + Math.log(ratio / 1.35) * 14)));
+      }
+      return Math.round(Math.max(4, Math.min(100, bell)));
+    }
+
+    function evaluate(t) {
+      const now = state.refNowMs + state.skipDays * DAY_MS;
+      const quiet = Math.max(0, Math.round((now - t.lastPlayedMs) / DAY_MS));
+      const opt = optWaitDays(t.burst);
+      const ratio = quiet / opt;
+      const score = satisfaction(ratio);
+      const ready = ratio >= 0.70;
+      const daysLeft = ready ? 0 : Math.max(1, Math.ceil(opt * 0.70 - quiet));
+      const burstiness = Math.min(1, t.burst / Math.max(t.total, 1));
+      const priority = score * (0.6 + 0.4 * burstiness);
+      return { ...t, quiet, opt, ratio, score, ready, daysLeft, priority };
+    }
+
+    function fmtDuration(days) {
+      if (days < 1) return 'Today';
+      if (days < 45) return `${days}d`;
+      const mo = Math.round(days / 30.4);
+      if (mo < 24) return `${mo} mo`;
+      return `${(days / 365).toFixed(1)} yr`;
+    }
+
+    function initials(title) {
+      const w = String(title || '?').replace(/[^a-zA-Z0-9\s]/g, '').trim().split(/\s+/);
+      return (w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function toast(msg, showUndo = false) {
+      const wrap = document.getElementById('toastWrap');
+      wrap.innerHTML = `
+        <div class="pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#1C222D] border border-white/15 shadow-2xl text-xs font-medium text-white">
+          <span>${esc(msg)}</span>
+          ${showUndo ? '<button id="toastUndoBtn" class="text-accent font-bold cursor-pointer">Undo</button>' : ''}
+        </div>
+      `;
+      if (showUndo) {
+        document.getElementById('toastUndoBtn')?.addEventListener('click', () => {
+          if (!state.undo) return;
+          const tr = state.tracks.find(x => x.id === state.undo.id);
+          if (tr) {
+            tr.total = state.undo.total;
+            tr.sessionPlays = state.undo.sessionPlays;
+            tr.lastPlayedMs = state.undo.lastPlayedMs;
+          }
+          state.undo = null;
+          wrap.innerHTML = '';
+          render();
+        });
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { wrap.innerHTML = ''; }, 3400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      fallbackCopy(text);
+      return Promise.resolve();
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+
+    function playTrack(id) {
+      const t = state.tracks.find(x => x.id === id);
+      if (!t) return;
+      state.undo = { id: t.id, total: t.total, sessionPlays: t.sessionPlays, lastPlayedMs: t.lastPlayedMs };
+      t.total += 1;
+      t.sessionPlays += 1;
+
+      if (t.sessionPlays >= state.playsToCycle) {
+        t.lastPlayedMs = state.refNowMs + state.skipDays * DAY_MS;
+        t.sessionPlays = 0;
+        const wait = fmtDuration(optWaitDays(t.burst));
+        toast(`"${t.title}" moved to Resting (${wait})`, true);
+      } else {
+        toast(`Played "${t.title}" (${t.sessionPlays}/${state.playsToCycle})`, true);
+      }
+      render();
+    }
+
+    function render() {
+      document.getElementById('sourceSubtitle').textContent = state.sourceName === 'Sample data'
+        ? 'Sample data · tap Settings to import'
+        : `${state.sourceName} · ${state.tracks.length} songs`;
+
+      const evals = state.tracks.map(evaluate);
+      const ready = evals.filter(t => t.ready).sort((a, b) => b.priority - a.priority);
+      const resting = evals.filter(t => !t.ready).sort((a, b) => a.daysLeft - b.daysLeft);
+
+      document.getElementById('readyCount').textContent = ready.length;
+      document.getElementById('restingCount').textContent = resting.length;
+
+      // Active list pill styling
+      document.getElementById('pillReady').className = `list-pill px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${state.activeList === 'ready' ? 'bg-accent text-bg' : 'text-gray-400 hover:text-white'}`;
+      document.getElementById('pillResting').className = `list-pill px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${state.activeList === 'resting' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`;
+
+      const listEl = document.getElementById('trackList');
+      const items = state.activeList === 'ready' ? ready : resting;
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="p-10 text-center text-xs text-gray-400">${state.activeList === 'ready' ? 'Everything is resting. Skip ahead a month or two below.' : 'No songs resting right now — hit Play on a track.'}</div>`;
+      } else {
+        listEl.innerHTML = items.map(t => {
+          const [c1, c2] = t.palette;
+          const meta = state.activeList === 'ready'
+            ? `${fmtDuration(t.quiet)} quiet`
+            : `Back in ${fmtDuration(t.daysLeft)}`;
+          const btnLabel = t.sessionPlays > 0 ? `${t.sessionPlays}/${state.playsToCycle}` : 'Play';
+          return `
+            <div class="px-4 py-3 flex items-center gap-3 hover:bg-white/[0.03] transition">
+              <div class="tile w-11 h-11 rounded-xl text-xs text-white" style="background: linear-gradient(135deg, ${c1}, ${c2});">
+                ${esc(initials(t.title))}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold text-white truncate">${esc(t.title)}</div>
+                <div class="text-xs text-gray-400 truncate">${esc(t.artist)} · <span class="${state.activeList === 'ready' ? 'text-emerald-300' : 'text-gray-400'}">${meta}</span></div>
+              </div>
+              ${state.activeList === 'ready' ? `
+                <button data-play="${esc(t.id)}" class="shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-accent hover:bg-emerald-400 text-bg text-xs font-bold transition cursor-pointer">
+                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                  <span>${btnLabel}</span>
+                </button>
+              ` : `
+                <span class="shrink-0 text-[11px] font-semibold text-gray-400 px-2.5 py-1 rounded-full bg-bg border border-line">${Math.min(99, Math.round((t.ratio / 0.70) * 100))}%</span>
+              `}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Skip preview label
+      document.getElementById('simLabel').textContent = state.skipDays === 0 ? 'Today' : `Previewing +${fmtDuration(state.skipDays)}`;
+      document.querySelectorAll('.skip-btn').forEach(b => {
+        const active = Number(b.dataset.skip) === state.skipDays;
+        b.className = `skip-btn px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition ${active ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-gray-400'}`;
+      });
+
+      // Settings labels
+      document.getElementById('restValueLabel').textContent = fmtDuration(state.baseWaitDays);
+      document.getElementById('baseWaitSlider').value = state.baseWaitDays;
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        const active = Number(b.dataset.preset) === state.baseWaitDays;
+        b.className = `preset-btn py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${active ? 'border-accent/40 bg-accent/15 text-accent' : 'border-line bg-bg text-gray-300 hover:border-accent/40'}`;
+      });
+      document.querySelectorAll('.cycle-btn').forEach(b => {
+        const active = Number(b.dataset.cycle) === state.playsToCycle;
+        b.className = `cycle-btn w-8 h-7 rounded text-xs font-bold cursor-pointer ${active ? 'bg-accent text-bg' : 'text-gray-400 hover:text-white'}`;
+      });
+
+      if (state.activeView === 'settings') renderChart(evals);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderChart(evals) {
+      const canvas = document.getElementById('curveChart');
+      if (!canvas) return;
+      const curve = [];
+      for (let r = 0.05; r <= 2.6; r += 0.05) {
+        curve.push({ x: Number(r.toFixed(2)), y: satisfaction(r) });
+      }
+      const dots = evals.map(t => ({
+        x: Math.min(2.6, Number(t.ratio.toFixed(2))),
+        y: t.score,
+        title: t.title,
+        quiet: t.quiet,
+        opt: t.opt,
+        color: t.ready ? '#1DB954' : '#9CA3AF'
+      }));
+
+      if (state.chart) {
+        state.chart.data.datasets[0].data = curve;
+        state.chart.data.datasets[1].data = dots;
+        state.chart.data.datasets[1].pointBackgroundColor = dots.map(d => d.color);
+        state.chart.update();
+        state.chart.resize();
+        return;
+      }
+
+      state.chart = new Chart(canvas.getContext('2d'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              type: 'line',
+              data: curve,
+              borderColor: '#1DB954',
+              backgroundColor: 'rgba(29,185,84,0.10)',
+              fill: true,
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.35
+            },
+            {
+              data: dots,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: dots.map(d => d.color),
+              pointBorderColor: '#0A0C10',
+              pointBorderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: 'linear', min: 0, max: 2.6,
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#9CA3AF', font: { size: 10 }, callback: v => `${v}×` }
+            },
+            y: {
+              min: 0, max: 105,
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#9CA3AF', font: { size: 10 }, callback: v => `${v}%` }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1C222D',
+              titleColor: '#fff',
+              bodyColor: '#D1D5DB',
+              callbacks: {
+                title: items => items[0].raw.title || `${items[0].raw.x}× wait`,
+                label: item => item.raw.title ? `${fmtDuration(item.raw.quiet)} quiet / ${fmtDuration(item.raw.opt)} ideal` : `${item.raw.y}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function setView(v) {
+      state.activeView = v;
+      document.getElementById('view-playlist').classList.toggle('hidden', v !== 'playlist');
+      document.getElementById('view-settings').classList.toggle('hidden', v !== 'settings');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.view === v;
+        b.className = `nav-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer ${active ? 'text-accent' : 'text-gray-400'}`;
+      });
+      if (v === 'settings') requestAnimationFrame(() => renderChart(state.tracks.map(evaluate)));
+    }
+
+    // Import helpers
+    function parseSpotifyDate(str) {
+      if (!str || typeof str !== 'string') return NaN;
+      const c = str.trim().replace(' ', 'T');
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(c)) return Date.parse(c + ':00Z');
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(c)) return Date.parse(c + 'Z');
+      return Date.parse(str);
+    }
+
+    function loadEvents(events, label) {
+      const map = new Map();
+      for (const e of events) {
+        if (!e.title || !e.artist || !Number.isFinite(e.ts)) continue;
+        const k = `${e.artist.toLowerCase()}|||${e.title.toLowerCase()}`;
+        if (!map.has(k)) map.set(k, { title: e.title, artist: e.artist, tsList: [] });
+        map.get(k).tsList.push(e.ts);
+      }
+      const list = [];
+      let idx = 0;
+      for (const g of map.values()) {
+        if (g.tsList.length < 4) continue;
+        g.tsList.sort((a, b) => a - b);
+        let l = 0, burst = 0;
+        for (let r = 0; r < g.tsList.length; r++) {
+          while (g.tsList[r] - g.tsList[l] > 30 * DAY_MS) l++;
+          if (r - l + 1 > burst) burst = r - l + 1;
+        }
+        if (burst < 4) continue;
+        list.push({
+          id: `i_${idx}`,
+          title: g.title,
+          artist: g.artist,
+          burst,
+          total: g.tsList.length,
+          lastPlayedMs: g.tsList[g.tsList.length - 1],
+          sessionPlays: 0,
+          palette: COLORS[idx % COLORS.length]
+        });
+        idx++;
+      }
+      list.sort((a, b) => b.burst - a.burst);
+      if (!list.length) return false;
+      state.tracks = list.slice(0, 100);
+      state.sourceName = label;
+      state.refNowMs = Date.now();
+      state.skipDays = 0;
+      state.undo = null;
+      render();
+      return true;
+    }
+
+    function setImportMsg(text, err = false) {
+      const el = document.getElementById('importMsg');
+      el.classList.remove('hidden');
+      el.className = `text-xs rounded-xl px-3 py-2 border ${err ? 'bg-rose-500/10 border-rose-500/30 text-rose-200' : 'bg-accent/10 border-accent/30 text-emerald-200'}`;
+      el.textContent = text;
+    }
+
+    // Event bindings
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+      setView(b.dataset.view);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+
+    document.querySelectorAll('.list-pill').forEach(b => b.addEventListener('click', () => {
+      state.activeList = b.dataset.list;
+      render();
+    }));
+
+    document.getElementById('trackList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-play]');
+      if (btn) playTrack(btn.dataset.play);
+    });
+
+    document.getElementById('shuffleBtn').addEventListener('click', () => {
+      const ready = state.tracks.map(evaluate).filter(t => t.ready);
+      if (!ready.length) return toast('No songs ready right now');
+      playTrack(ready[Math.floor(Math.random() * ready.length)].id);
+    });
+
+    document.querySelectorAll('.skip-btn').forEach(b => b.addEventListener('click', () => {
+      state.skipDays = Number(b.dataset.skip);
+      render();
+    }));
+
+    document.getElementById('baseWaitSlider').addEventListener('input', e => {
+      state.baseWaitDays = Number(e.target.value);
+      savePrefs();
+      render();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
+      state.baseWaitDays = Number(b.dataset.preset);
+      savePrefs();
+      render();
+    }));
+
+    document.querySelectorAll('.cycle-btn').forEach(b => b.addEventListener('click', () => {
+      state.playsToCycle = Number(b.dataset.cycle);
+      savePrefs();
+      render();
+    }));
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      const ready = state.tracks.map(evaluate).filter(t => t.ready).sort((a, b) => b.priority - a.priority);
+      if (!ready.length) return toast('No songs ready to share');
+      const text = 'Perfect Timing:\n' + ready.map(t => `${t.artist} - ${t.title}`).join('\n');
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Perfect Timing Playlist', text }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+      }
+      copyText(text).then(() => toast(`Copied ${ready.length} songs`));
+    });
+
+    document.getElementById('copyAllBtn').addEventListener('click', () => {
+      const ready = state.tracks.map(evaluate).filter(t => t.ready).sort((a, b) => b.priority - a.priority);
+      if (!ready.length) return toast('No songs ready to copy');
+      copyText(ready.map(t => `${t.artist} - ${t.title}`).join('\n')).then(() => toast(`Copied ${ready.length} songs`));
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      state.tracks = sampleTracks();
+      state.sourceName = 'Sample data';
+      state.refNowMs = DEMO_NOW;
+      state.skipDays = 0;
+      state.undo = null;
+      setImportMsg('Restored sample songs.');
+      render();
+    });
+
+    document.getElementById('spotifyFileInput').addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const events = [];
+      try {
+        for (const f of files) {
+          const data = JSON.parse(await f.text());
+          if (!Array.isArray(data)) continue;
+          for (const item of data) {
+            if (item.ts && item.master_metadata_track_name && item.master_metadata_album_artist_name && (item.ms_played || 0) >= 30000) {
+              events.push({ title: item.master_metadata_track_name, artist: item.master_metadata_album_artist_name, ts: Date.parse(item.ts) });
+            } else if (item.endTime && item.trackName && item.artistName && (item.msPlayed || 0) >= 30000) {
+              events.push({ title: item.trackName, artist: item.artistName, ts: parseSpotifyDate(item.endTime) });
+            }
+          }
+        }
+        if (loadEvents(events, 'Spotify')) {
+          setImportMsg(`Loaded ${state.tracks.length} binge-and-forget songs from Spotify.`);
+          toast(`Imported ${state.tracks.length} songs`);
+          setView('playlist');
+        } else {
+          setImportMsg('No repeat-burst songs found in those files.', true);
+        }
+      } catch (_) {
+        setImportMsg('Could not read that JSON file.', true);
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('fetchLastfmBtn').addEventListener('click', async () => {
+      const user = document.getElementById('lastfmUser').value.trim();
+      const key = document.getElementById('lastfmKey').value.trim();
+      if (!user || !key) return setImportMsg('Enter both your Last.fm username and API key.', true);
+      const btn = document.getElementById('fetchLastfmBtn');
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      try {
+        const events = [];
+        for (let p = 1; p <= 5; p++) {
+          const res = await fetch(`https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(user)}&api_key=${encodeURIComponent(key)}&format=json&limit=200&page=${p}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          if (json.error) throw new Error(json.message || 'Last.fm error');
+          const raw = json?.recenttracks?.track;
+          const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
+          for (const tr of arr) {
+            if (tr['@attr']?.nowplaying === 'true') continue;
+            const uts = Number(tr?.date?.uts);
+            if (uts) events.push({ title: tr.name, artist: tr.artist?.['#text'] || tr.artist?.name || '', ts: uts * 1000 });
+          }
+          if (p >= Number(json?.recenttracks?.['@attr']?.totalPages || 1)) break;
+        }
+        if (loadEvents(events, `Last.fm (${user})`)) {
+          setImportMsg(`Loaded ${state.tracks.length} songs from ${user}.`);
+          toast(`Loaded ${state.tracks.length} songs`);
+          setView('playlist');
+        } else {
+          setImportMsg('Not enough repeat bursts in those recent scrobbles.', true);
+        }
+      } catch (err) {
+        setImportMsg(`Couldn't load Last.fm: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Load from Last.fm';
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
